@@ -1,0 +1,19 @@
+﻿1. ActionExecutionDelegate next
+含义：Action 执行的管道委托（通俗理解：Action 的执行权）。
+本质：它是一个回调函数，代表 后续的过滤器管道 + 目标 Action 方法本身。
+代码逻辑：await next();
+这行代码的作用是 把执行权交还给 ASP.NET Core 管道。
+执行完 next() 之后，才意味着 Controller 里的业务逻辑（Action）执行完毕，并且返回了 result（包含返回值、异常信息等）。
+在工作单元中的作用：
+我们必须先执行 next()，才能拿到数据库操作的最终结果。
+如果在 next() 之前调用 SaveChangesAsync，此时数据库里还没有任何数据变更，会导致提交失败或空事务。
+2. ActionExecutingContext context
+含义：Action 执行的上下文对象（通俗理解：Action 的现场环境）。
+本质：它封装了当前 HTTP 请求的所有核心信息，是一个大而全的容器。
+常用属性（结合你的代码）：
+context.HttpContext：当前请求的 Http 实例（包含 Request, Response, User, Items 等）。
+context.ActionDescriptor：当前 Action 的描述信息（用于获取方法元数据）。
+context.Result：可以设置 Action 的返回结果（用于短路请求，直接返回自定义结果）。
+在工作单元中的作用：
+代码 context.HttpContext.RequestServices.GetService(dbCtxType) 正是通过这个 context 从 依赖注入容器（DI） 中获取到对应的 DbContext 实例。
+代码 actionDesc.MethodInfo.GetCustomAttribute<UnitOfWorkAttribute>() 也是通过这个 context 获取 Action 上的特性标记，以此判断是否需要自动提交事务。
